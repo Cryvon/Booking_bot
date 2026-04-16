@@ -1,31 +1,31 @@
 package org.example.bookingbot.config;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Positive;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.validation.annotation.Validated;
 
+/**
+ * Telegram Bot configuration properties.
+ * Loads from environment: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_URL, etc.
+ */
 @Configuration
-@ConfigurationProperties(prefix = "bot")
+@ConfigurationProperties(prefix = "telegram.bot")
 @Validated
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class BotConfig {
 
-    @NotBlank(message = "Токен бота не может быть пустым!")
+    @NotBlank(message = "Telegram bot token is required")
     private String token;
 
-    @NotBlank(message = "Имя пользователя бота не может быть пустым!")
     private String username;
 
-    @Positive(message = "ID администратора должен быть положительным числом!")
     private Long adminId;
-
-    public String getToken() { return token; }
-    public void setToken(String token) { this.token = token; }
-
-    public String getUsername() { return username; }
-    public void setUsername(String username) { this.username = username; }
-
-    public Long getAdminId() { return adminId; }
-    public void setAdminId(Long adminId) { this.adminId = adminId; }
 }

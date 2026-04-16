@@ -1,36 +1,106 @@
 package org.example.bookingbot.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.LocalDateTime;
+
+/**
+ * Client booking with audit trail and status tracking.
+ * 
+ * Prevents double-booking via unique(service_id, slot_date, slot_time) constraint.
+ */
 @Entity
+@Table(name = "client_booking",
+    indexes = {
+        @Index(name = "idx_chat_id", columnList = "chat_id"),
+        @Index(name = "idx_created_at", columnList = "created_at"),
+        @Index(name = "idx_status_id", columnList = "status_id")
+    }
+)
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class ClientBooking {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String clientName; // username
-    private String fullName;   // имя + фамилия
+    @NotNull(message = "Chat ID cannot be null")
+    @Column(nullable = false)
+    private Long chatId;
+
+    @Column(length = 255)
+    private String telegramUsername;
+
+    @NotBlank(message = "First name cannot be blank")
+    @Column(nullable = false, length = 100)
+    private String firstName;
+
+    @NotBlank(message = "Last name cannot be blank")
+    @Column(nullable = false, length = 100)
+    private String lastName;
+
+    @NotBlank(message = "Phone cannot be blank")
+    @Pattern(regexp = "^\\+?[0-9]{10,15}$", message = "Invalid phone format")
+    @Column(nullable = false, length = 20)
     private String phone;
-    private String service;
-    private String date;
-    private String time;
 
-    public String getClientName() { return clientName; }
-    public void setClientName(String clientName) { this.clientName = clientName; }
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "service_id", nullable = false)
+    private Service service;
 
-    public String getFullName() { return fullName; }
-    public void setFullName(String fullName) { this.fullName = fullName; }
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "time_slot_id", nullable = false)
+    private TimeSlot timeSlot;
 
-    public String getPhone() { return phone; }
-    public void setPhone(String phone) { this.phone = phone; }
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "status_id", nullable = false)
+    private BookingStatus status;
 
-    public String getService() { return service; }
-    public void setService(String service) { this.service = service; }
+    /**
+     * Idempotency key to prevent duplicate bookings from retries.
+     * Format: {chatId}:{timestamp}:{service}:{slotDate}:{slotTime}
+     */
+    @Column(length = 255, unique = true)
+    private String idempotencyKey;
 
-    public String getDate() { return date; }
-    public void setDate(String date) { this.date = date; }
+    @Version  // Optimistic locking
+    private Integer version;
 
-    public String getTime() { return time; }
-    public void setTime(String time) { this.time = time; }
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private LocalDateTime updatedAt;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
+
+    @Column(name = "confirmed_at")
+    private LocalDateTime confirmedAt;
+
+    public void confirm() {
+        this.confirmedAt = LocalDateTime.now();
+    }
+
+    public void cancel() {
+        this.cancelledAt = LocalDateTime.now();
+    }
+
+    public String displayName() {
+        return firstName + " " + lastName;
+    }
 }

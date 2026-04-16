@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: ezbookingbot
+
+  # Database Configuration
+  datasource:
+    url: jdbc:h2:mem:test_db
+    driverClassName: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+
+  h2:
+    console:
+      enabled: true
+
+  flyway:
+    enabled: false
+
+# Telegram Bot Configuration (test values)
+telegram:
+  bot:
+    token: TEST_TOKEN
+  webhook:
+    secret-token: test-secret
+    url: https://example.com/api/webhook
+
+logging:
+  level:
+    root: INFO
+    org.example.bookingbot: DEBUG
